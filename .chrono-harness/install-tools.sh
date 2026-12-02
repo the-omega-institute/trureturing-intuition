@@ -212,7 +212,7 @@ chrono-host-bootstrap chrono-harness/chrono-harness-host-bootstrap pinned
 chrono-host-release chrono-harness/chrono-harness-host-release pinned
 chrono-inputs chrono-harness/chrono-harness-inputs pinned
 chrono-instructions chrono-harness/chrono-harness-instructions pinned
-chrono-judge-ci chrono-harness/chrono-harness-judge-ci pinned
+chrono-judge-ci chrono-harness/chrono-harness-judge-ci v0.1.19
 chrono-judge-cost chrono-harness/chrono-harness-judge-cost pinned
 chrono-judge-filemap chrono-harness/chrono-harness-judge-filemap pinned
 chrono-judge-mixed chrono-harness/chrono-harness-judge-mixed pinned
@@ -232,6 +232,7 @@ mise -C "$work" install
 while read -r command expected; do
     executable=$(mise -C "$work" which "$command")
     verify "$executable" "${expected#sha256:}"
+printf '%s\n' "$executable" > "$work/$command.path"
 done < "$work/checksums"
 validate_target
 if [ -s "$data" ]; then
@@ -256,7 +257,11 @@ while IFS= read -r program; do
         echo "Cannot bind the installed tool over $program" >&2
         exit 1
     fi
-    selected=$(mise which "$name")
+    if [ -f "$work/$name.path" ]; then
+        IFS= read -r selected < "$work/$name.path"
+    else
+        selected=$(mise which "$name")
+    fi
     ln -sfn "$selected" "$program"
 done <<EOF
 $programs
